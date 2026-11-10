@@ -128,11 +128,48 @@ window.scrollDaily = function () {
     }
 }
 
+// ======== SINCRONIZAÇÃO DE HORA (GOOGLE WEATHER) ========
+let timeOffsetMs = 0;
+let isTimeSynced = false;
+
+function syncTimeWithGoogle(isoTimeString) {
+    if (!isoTimeString) return;
+    try {
+        // Remove excesso de casas decimais (nanossegundos) para compatibilidade com Android 4.2.2
+        const cleanIso = String(isoTimeString).replace(/(\.\d{3})\d*Z$/, '$1Z');
+        const serverUtcMs = Date.parse(cleanIso);
+        if (!isNaN(serverUtcMs)) {
+            const wasSynced = isTimeSynced;
+            timeOffsetMs = serverUtcMs - Date.now();
+            isTimeSynced = true;
+            updateClock();
+            if (!wasSynced) {
+                if (typeof checkInitialTrafficPage === 'function') checkInitialTrafficPage();
+                if (typeof renderCalendar === 'function') renderCalendar();
+            }
+        }
+    } catch (e) {
+        console.error("Erro ao sincronizar hora com Google:", e);
+    }
+}
+
+function getSyncedNow() {
+    if (isTimeSynced) {
+        const nowUtcMs = Date.now() + timeOffsetMs;
+        const tempDate = new Date(nowUtcMs);
+        // Força sempre o fuso de Brasília (UTC-3 = 180 min), ignorando horário de verão antigo do Android
+        const brasiliaShiftMs = (tempDate.getTimezoneOffset() - 180) * 60 * 1000;
+        return new Date(nowUtcMs + brasiliaShiftMs);
+    }
+    // Fallback enquanto a primeira resposta do Google ainda não chegou
+    const fallback = new Date();
+    fallback.setHours(fallback.getHours() - 1);
+    return fallback;
+}
+
 // ======== FUNÇÕES AUXILIARES DA PLANTA ========
 function updateClock() {
-    const now = new Date();
-    // Ajuste de fuso horário (-1h) para tablets desatualizados
-    now.setHours(now.getHours() - 1);
+    const now = getSyncedNow();
 
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
@@ -319,6 +356,11 @@ async function fetchWeather() {
         }
 
         let todayIndex = 0;
+        // Sincroniza o relógio com o horário oficial do Google Weather
+        if (currData && currData.currentTime) {
+            syncTimeWithGoogle(currData.currentTime);
+        }
+
         // Dados atuais (Google)
         if (currData && currData.temperature) {
             document.getElementById('current-temp').textContent = `${Math.round(currData.temperature.degrees)}°`;
@@ -327,9 +369,7 @@ async function fetchWeather() {
 
             // max/min do dia atual
             if (dailyData && dailyData.forecastDays && dailyData.forecastDays.length > 0) {
-                const nowLocal = new Date();
-                // Ajuste de fuso horário (-1h) para equiparar com a lógica do relógio
-                nowLocal.setHours(nowLocal.getHours() - 1);
+                const nowLocal = getSyncedNow();
 
                 // Procura o índice do dia atual
                 for (let i = 0; i < dailyData.forecastDays.length; i++) {
@@ -857,7 +897,7 @@ function toggleCalendarTimerSlider() {
 }
 
 async function renderCalendar() {
-    const now = new Date();
+    const now = getSyncedNow();
     const year = now.getFullYear();
     const month = now.getMonth();
 
@@ -1134,7 +1174,7 @@ async function initBattery() {
                         let targetBeeps = level <= 5 ? 5 : 3;
 
                         let beepInterval = setInterval(() => {
-                            const h = new Date().getHours();
+                            const h = getSyncedNow().getHours();
                             const isQuietHours = (h >= 22 || h < 7);
                             if (typeof triggerBeep === 'function' && !isQuietHours) triggerBeep();
 
@@ -1592,7 +1632,7 @@ window.initGoogleMapsTraffic = async function () {
     }
 
     function checkTrafficSchedule() {
-        const now = new Date();
+        const now = getSyncedNow();
         const d = now.getDay();
         const h = now.getHours();
         const m = now.getMinutes();
@@ -1629,7 +1669,8 @@ window.initGoogleMapsTraffic = async function () {
             }
         }
 
-        const nowMs = now.getTime();
+        // Usa Date.now() puro (relativo) para que ajustes no relógio não afetem a contagem de minutos decorridos
+        const nowMs = Date.now();
         const elapsedMins = lastTrafficFetchTime === 0 ? 9999 : (nowMs - lastTrafficFetchTime) / (1000 * 60);
 
         if (lastTrafficFetchTime !== 0) {
@@ -1697,8 +1738,7 @@ initBattery();
 initGoogleMapsTraffic();
 
 function checkInitialTrafficPage() {
-    const now = new Date();
-    now.setHours(now.getHours() - 1);
+    const now = getSyncedNow();
 
     const d = now.getDay();
     const h = now.getHours();
