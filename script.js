@@ -32,18 +32,18 @@ function shuffleArray(array) {
 
 // Imagens de fundo locais (80 imagens curadas baixadas)
 const backgroundImages = [
-    "fundos/fundo_01.jpg", "fundos/fundo_03.jpg", "fundos/fundo_04.jpg", "fundos/fundo_08.jpg",
-    "fundos/fundo_09.jpg", "fundos/fundo_10.jpg", "fundos/fundo_12.jpg", "fundos/fundo_13.jpg",
-    "fundos/fundo_16.jpg", "fundos/fundo_17.jpg", "fundos/fundo_19.jpg", "fundos/fundo_21.jpg",
-    "fundos/fundo_27.jpg", "fundos/fundo_28.jpg", "fundos/fundo_29.jpg", "fundos/fundo_33.jpg",
-    "fundos/fundo_34.jpg", "fundos/fundo_35.jpg", "fundos/fundo_36.jpg", "fundos/fundo_38.jpg",
-    "fundos/fundo_41.jpg", "fundos/fundo_43.jpg", "fundos/fundo_44.jpg", "fundos/fundo_45.jpg",
-    "fundos/fundo_46.jpg", "fundos/fundo_49.jpg", "fundos/fundo_52.jpg", "fundos/fundo_53.jpg",
-    "fundos/fundo_55.jpg", "fundos/fundo_56.jpg", "fundos/fundo_57.jpg", "fundos/fundo_58.jpg",
-    "fundos/fundo_60.jpg", "fundos/fundo_61.jpg", "fundos/fundo_62.jpg", "fundos/fundo_63.jpg",
-    "fundos/fundo_65.jpg", "fundos/fundo_69.jpg", "fundos/fundo_70.jpg", "fundos/fundo_71.jpg",
-    "fundos/fundo_72.jpg", "fundos/fundo_73.jpg", "fundos/fundo_74.jpg", "fundos/fundo_76.jpg",
-    "fundos/fundo_77.jpg", "fundos/fundo_78.jpg", "fundos/fundo_79.jpg", "fundos/fundo_80.jpg"
+    "fundos_low/fundo_01.jpg", "fundos_low/fundo_03.jpg", "fundos_low/fundo_04.jpg", "fundos_low/fundo_08.jpg",
+    "fundos_low/fundo_09.jpg", "fundos_low/fundo_10.jpg", "fundos_low/fundo_12.jpg", "fundos_low/fundo_13.jpg",
+    "fundos_low/fundo_16.jpg", "fundos_low/fundo_17.jpg", "fundos_low/fundo_19.jpg", "fundos_low/fundo_21.jpg",
+    "fundos_low/fundo_27.jpg", "fundos_low/fundo_28.jpg", "fundos_low/fundo_29.jpg", "fundos_low/fundo_33.jpg",
+    "fundos_low/fundo_34.jpg", "fundos_low/fundo_35.jpg", "fundos_low/fundo_36.jpg", "fundos_low/fundo_38.jpg",
+    "fundos_low/fundo_41.jpg", "fundos_low/fundo_43.jpg", "fundos_low/fundo_44.jpg", "fundos_low/fundo_45.jpg",
+    "fundos_low/fundo_46.jpg", "fundos_low/fundo_49.jpg", "fundos_low/fundo_52.jpg", "fundos_low/fundo_53.jpg",
+    "fundos_low/fundo_55.jpg", "fundos_low/fundo_56.jpg", "fundos_low/fundo_57.jpg", "fundos_low/fundo_58.jpg",
+    "fundos_low/fundo_60.jpg", "fundos_low/fundo_61.jpg", "fundos_low/fundo_62.jpg", "fundos_low/fundo_63.jpg",
+    "fundos_low/fundo_65.jpg", "fundos_low/fundo_69.jpg", "fundos_low/fundo_70.jpg", "fundos_low/fundo_71.jpg",
+    "fundos_low/fundo_72.jpg", "fundos_low/fundo_73.jpg", "fundos_low/fundo_74.jpg", "fundos_low/fundo_76.jpg",
+    "fundos_low/fundo_77.jpg", "fundos_low/fundo_78.jpg", "fundos_low/fundo_79.jpg", "fundos_low/fundo_80.jpg"
 ];
 // Embaralha as imagens toda vez que o painel é carregado
 shuffleArray(backgroundImages);
@@ -852,6 +852,16 @@ let currentMonthHolidays = [];
 let legendPage = 0;
 const LEGEND_ITEMS_PER_PAGE = 2;
 
+// Datas importantes e aniversários fixos (repetem todo ano)
+const CUSTOM_SPECIAL_DATES = [
+    { month: 4,  day: 23, name: "Aniversário Mariane" },
+    { month: 5,  day: 13, name: "Aniversário Nina" },
+    { month: 11, day: 20, name: "Aniversário de Casamento" },
+    { month: 11, day: 29, name: "Aniversário de Namoro" },
+    { month: 11, day: 30, name: "Aniversário Tom" },
+    { month: 12, day: 15, name: "Aniversário Alison" }
+];
+
 window.changeLegendPage = function (dir) {
     if (currentMonthHolidays.length === 0) return;
     const maxPage = Math.ceil(currentMonthHolidays.length / LEGEND_ITEMS_PER_PAGE) - 1;
@@ -876,7 +886,8 @@ function renderLegend() {
         item.style.whiteSpace = 'nowrap';
         item.style.overflow = 'hidden';
         item.style.textOverflow = 'ellipsis';
-        item.innerHTML = `<strong>${h.dateStr}</strong> - ${h.name}`;
+        const dateColor = h.isSpecial ? ' style="color: #7dd3fc;"' : '';
+        item.innerHTML = `<strong${dateColor}>${h.dateStr}</strong> - ${h.name}`;
         legendEl.appendChild(item);
     });
 }
@@ -951,28 +962,40 @@ async function renderCalendar() {
             dayDiv.classList.add('today');
         }
 
-        // Verifica se é feriado
+        // Verifica se é feriado ou data especial (aniversários)
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
         const holiday = holidays.find(h => h.date === dateStr);
+        const specialDate = CUSTOM_SPECIAL_DATES.find(s => s.month === (month + 1) && s.day === i);
+
+        const isPast = (year === now.getFullYear() && month === now.getMonth() && i < now.getDate()) ||
+                       (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth()));
+
+        if (holiday && !specialDate) {
+            dayDiv.classList.add(isPast ? 'holiday-past' : 'holiday');
+            dayDiv.title = holiday.name;
+        }
+
+        if (specialDate) {
+            dayDiv.classList.add(isPast ? 'special-date-past' : 'special-date');
+            dayDiv.title = holiday ? `${specialDate.name} / ${holiday.name}` : specialDate.name;
+        }
 
         if (holiday) {
-            let isPast = false;
-            if (year === now.getFullYear() && month === now.getMonth() && i < now.getDate()) {
-                dayDiv.classList.add('holiday-past');
-                isPast = true;
-            } else if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth())) {
-                dayDiv.classList.add('holiday-past');
-                isPast = true;
-            } else {
-                dayDiv.classList.add('holiday');
-            }
-            dayDiv.title = holiday.name;
-
-            // Adiciona na legenda se o feriado for neste mês
             currentMonthHolidays.push({
                 dateStr: `${String(i).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}`,
                 name: holiday.name,
                 isPast: isPast,
+                isSpecial: false,
+                day: i
+            });
+        }
+
+        if (specialDate) {
+            currentMonthHolidays.push({
+                dateStr: `${String(i).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}`,
+                name: specialDate.name,
+                isPast: isPast,
+                isSpecial: true,
                 day: i
             });
         }
