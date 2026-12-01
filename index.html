@@ -203,7 +203,12 @@
 
                 <div class="weather-current">
                     <div class="temp-main">
-                        <span id="current-temp">--°</span>
+                        <!-- [TESTE ÍCONE CLIMA ATUAL] Wrapper para posicionar o ícone abaixo do ° -->
+                        <div class="temp-main-wrapper">
+                            <span id="current-temp">--°</span>
+                            <img id="current-weather-icon" class="current-weather-icon" src="icones/light/clear_day.svg"
+                                alt="" style="display: none;" />
+                        </div>
                     </div>
                     <div class="weather-details">
                         <!-- Bloco do Max/Min -->

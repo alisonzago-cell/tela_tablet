@@ -388,6 +388,44 @@ async function fetchWeather() {
             const precipPercent = (currData.precipitation && currData.precipitation.probability) ? currData.precipitation.probability.percent : 0;
             document.getElementById('current-rain').textContent = `${precipPercent}%`;
 
+            // [TESTE ÍCONE CLIMA ATUAL] Atualiza o ícone abaixo do ° da temperatura principal
+            const currIconEl = document.getElementById('current-weather-icon');
+            if (currIconEl) {
+                const isNightNow = currData.isDaytime === false;
+                let currIconFile = isNightNow ? 'clear_night.svg' : 'clear_day.svg';
+
+                if (currData.weatherCondition && (currData.weatherCondition.iconBaseUri || currData.weatherCondition.type)) {
+                    let baseCode = '';
+                    if (currData.weatherCondition.iconBaseUri) {
+                        baseCode = currData.weatherCondition.iconBaseUri.split('/').pop().toLowerCase();
+                    } else {
+                        baseCode = currData.weatherCondition.type.toLowerCase();
+                    }
+                    const dayNightCodes = [
+                        'clear', 'mostly_clear', 'mostly_cloudy', 'partly_cloudy',
+                        'scattered_showers', 'scattered_snow_showers', 'isolated_scattered_thunderstorms'
+                    ];
+                    if (dayNightCodes.indexOf(baseCode) !== -1) {
+                        currIconFile = baseCode + (isNightNow ? '_night.svg' : '_day.svg');
+                    } else {
+                        currIconFile = baseCode + '.svg';
+                    }
+                } else if (precipPercent >= 75) {
+                    currIconFile = 'thunderstorms.svg';
+                } else if (precipPercent >= 50) {
+                    currIconFile = 'heavy_rain.svg';
+                } else if (precipPercent >= 30) {
+                    currIconFile = 'showers_rain.svg';
+                } else if (precipPercent >= 15) {
+                    currIconFile = isNightNow ? 'partly_cloudy_night.svg' : 'partly_cloudy_day.svg';
+                }
+
+                delete currIconEl.dataset.fallbackApplied;
+                currIconEl.onerror = function () { window.handleMissingWeatherIcon(currIconEl, precipPercent); };
+                currIconEl.src = 'icones/light/' + currIconFile;
+                currIconEl.style.display = 'block';
+            }
+
         }
 
         // Horas futuras (Google)
@@ -919,15 +957,29 @@ async function renderCalendar() {
         if (title) title.innerHTML = '<i class="ph ph-calendar"></i> ' + currentCalendarTitleText;
     }
 
-    // Buscar feriados
+    // Buscar feriados nacionais (BrasilAPI) + Feriados Paulistas e Paulistanos
     let holidays = [];
     try {
         const url = `https://brasilapi.com.br/api/feriados/v1/${year}`;
         const response = await fetch(url);
-        holidays = await response.json();
+        const data = await response.json();
+        if (Array.isArray(data)) holidays = data;
     } catch (e) {
         console.error(e);
     }
+
+    // Feriados de São Paulo (Municipal - Cidade de SP e Estadual - SP)
+    // Obs: Sexta-feira Santa, Corpus Christi e Consciência Negra (20/11) também são feriados em SP e já vêm na BrasilAPI
+    const spHolidays = [
+        { date: `${year}-01-25`, name: "Aniversário de São Paulo" },
+        { date: `${year}-07-09`, name: "Revolução Constitucionalista" },
+        { date: `${year}-11-20`, name: "Dia da Consciência Negra" }
+    ];
+    spHolidays.forEach(spH => {
+        if (!holidays.some(h => h.date === spH.date)) {
+            holidays.push(spH);
+        }
+    });
 
 
 
@@ -970,14 +1022,15 @@ async function renderCalendar() {
         const isPast = (year === now.getFullYear() && month === now.getMonth() && i < now.getDate()) ||
                        (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth()));
 
-        if (holiday && !specialDate) {
+        if (holiday && specialDate) {
+            dayDiv.classList.add(isPast ? 'holiday-special-past' : 'holiday-special');
+            dayDiv.title = `${specialDate.name} / ${holiday.name}`;
+        } else if (holiday) {
             dayDiv.classList.add(isPast ? 'holiday-past' : 'holiday');
             dayDiv.title = holiday.name;
-        }
-
-        if (specialDate) {
+        } else if (specialDate) {
             dayDiv.classList.add(isPast ? 'special-date-past' : 'special-date');
-            dayDiv.title = holiday ? `${specialDate.name} / ${holiday.name}` : specialDate.name;
+            dayDiv.title = specialDate.name;
         }
 
         if (holiday) {

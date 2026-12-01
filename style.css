@@ -347,6 +347,29 @@ body {
     /* Proteção anti burn-in */
 }
 
+/* [TESTE ÍCONE CLIMA ATUAL] Posicionamento abaixo do símbolo ° */
+.temp-main-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-left: 0px;
+    /* <--- Ajuste aqui para afastar/aproximar o conjunto (temp + ícone) da borda esquerda */
+}
+
+.current-weather-icon {
+    position: absolute;
+    right: 3.5px;
+    /* <--- Posição HORIZONTAL do ícone (menor/negativo = vai p/ direita | maior = vai p/ esquerda) */
+    bottom: 26px;
+    /* <--- Posição VERTICAL do ícone (maior = sobe | menor = desce) */
+    width: 44px;
+    /* <--- TAMANHO (largura) do ícone */
+    height: 44px;
+    /* <--- TAMANHO (altura) do ícone */
+    z-index: 3;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
 /* Temp Min Max */
 .temp-minmax {
     display: flex;
@@ -581,6 +604,7 @@ body {
     background: #dc2626;
     color: white;
 }
+
 .tag-g1 {
     background: #c4170c;
     color: white;
@@ -688,6 +712,31 @@ body {
     font-weight: 700;
     color: #cbd5e1;
     border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
+.calendar-day.holiday-special {
+    background: -webkit-linear-gradient(-45deg, rgba(16, 185, 129, 0.5) 49%, rgba(56, 189, 248, 0.55) 51%);
+    background: -moz-linear-gradient(-45deg, rgba(16, 185, 129, 0.5) 49%, rgba(56, 189, 248, 0.55) 51%);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.5) 49%, rgba(56, 189, 248, 0.55) 51%);
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.calendar-day.holiday-special-past {
+    background: -webkit-linear-gradient(-45deg, rgba(45, 145, 110, 0.35) 49%, rgba(56, 189, 248, 0.3) 51%);
+    background: -moz-linear-gradient(-45deg, rgba(45, 145, 110, 0.35) 49%, rgba(56, 189, 248, 0.3) 51%);
+    background: linear-gradient(135deg, rgba(45, 145, 110, 0.35) 49%, rgba(56, 189, 248, 0.3) 51%);
+    font-weight: 700;
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Mantém a borda branca de "Hoje" mesmo quando cair em feriado ou aniversário */
+.calendar-day.today.holiday,
+.calendar-day.today.special-date,
+.calendar-day.today.holiday-special {
+    border: 2px solid var(--text-primary);
 }
 
 .calendar-legend {
@@ -889,7 +938,15 @@ input:checked+.slider:before {
 
 /* Animação para o alerta de bateria crítica */
 @keyframes pulse {
-    0% { opacity: 1; }
-    50% { opacity: 0.1; }
-    100% { opacity: 1; }
+    0% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.1;
+    }
+
+    100% {
+        opacity: 1;
+    }
 }
