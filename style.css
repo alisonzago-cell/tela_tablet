@@ -1,6 +1,6 @@
 :root {
-    --glass-bg: rgba(0, 0, 0, 0.25);
-    /* Fundo mais escuro/opaco para compensar falta de blur */
+    --glass-bg: rgba(0, 0, 0, 0.45);
+    /* Fundo mais escuro/opaco para compensar falta de blur (+20% mais escuro que 0.25) */
     --glass-border: rgba(255, 255, 255, 0.1);
     --text-primary: rgba(255, 255, 255, 0.85);
     /* Opacidade de 85% para os textos em geral */
@@ -109,8 +109,7 @@ body {
 /* Glassmorphism Panel */
 .glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    /* backdrop-filter removido para aliviar a GPU em tablets antigos */
     border: 1px solid var(--glass-border);
     border-radius: 20px;
     padding: 16px;
@@ -141,8 +140,8 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(5px);
+    background: rgba(0, 0, 0, 0.8);
+    /* backdrop-filter removido para aliviar a GPU em tablets antigos */
     z-index: 10000;
     display: none;
     align-items: center;

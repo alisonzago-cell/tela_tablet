@@ -22,6 +22,120 @@ window.handleMissingWeatherIcon = function (imgElement, prob) {
     else imgElement.src = 'icones/light/clear_day.svg';
 };
 
+// Mapeamento dos códigos da API Google Weather para os arquivos exatos em icones/light/
+const GOOGLE_WEATHER_ICON_MAP = {
+    // Céu limpo e nuvens (variam entre dia e noite)
+    clear: ['clear_day.svg', 'clear_night.svg'],
+    sunny: ['clear_day.svg', 'clear_night.svg'],
+    mostly_clear: ['mostly_clear_day.svg', 'mostly_clear_night.svg'],
+    mostly_sunny: ['mostly_clear_day.svg', 'mostly_clear_night.svg'],
+    partly_cloudy: ['partly_cloudy_day.svg', 'partly_cloudy_night.svg'],
+    partly_sunny: ['partly_cloudy_day.svg', 'partly_cloudy_night.svg'],
+    mostly_cloudy: ['mostly_cloudy_day.svg', 'mostly_cloudy_night.svg'],
+    cloudy: 'cloudy.svg',
+    overcast: 'cloudy.svg',
+
+    // Chuvas e pancadas
+    drizzle: 'drizzle.svg',
+    light_rain: 'drizzle.svg',
+    rain: 'cloudy_with_rain.svg',
+    light_to_moderate_rain: 'cloudy_with_rain.svg',
+    moderate_rain: 'cloudy_with_rain.svg',
+    wind_and_rain: 'cloudy_with_rain.svg',
+    showers: 'showers_rain.svg',
+    rain_showers: 'showers_rain.svg',
+    showers_rain: 'showers_rain.svg',
+    scattered_showers: ['scattered_showers_day.svg', 'scattered_showers_night.svg'],
+    light_rain_showers: ['scattered_showers_day.svg', 'scattered_showers_night.svg'],
+    chance_of_showers: ['scattered_showers_day.svg', 'scattered_showers_night.svg'],
+    heavy_rain: 'heavy_rain.svg',
+    heavy_rain_showers: 'heavy_rain.svg',
+    moderate_to_heavy_rain: 'heavy_rain.svg',
+    rain_periodically_heavy: 'heavy_rain.svg',
+
+    // Tempestades
+    thunderstorm: 'thunderstorms.svg',
+    thunderstorms: 'thunderstorms.svg',
+    isolated_thunderstorms: 'isolated_thunderstorms.svg',
+    scattered_thunderstorms: ['isolated_scattered_thunderstorms_day.svg', 'isolated_scattered_thunderstorms_night.svg'],
+    isolated_scattered_thunderstorms: ['isolated_scattered_thunderstorms_day.svg', 'isolated_scattered_thunderstorms_night.svg'],
+    thundershower: ['isolated_scattered_thunderstorms_day.svg', 'isolated_scattered_thunderstorms_night.svg'],
+    light_thunderstorm_rain: ['isolated_scattered_thunderstorms_day.svg', 'isolated_scattered_thunderstorms_night.svg'],
+    heavy_thunderstorm: 'strong_thunderstorms.svg',
+    strong_thunderstorms: 'strong_thunderstorms.svg',
+
+    // Vento, névoa e outros fenômenos
+    windy: 'windy.svg',
+    wind: 'windy.svg',
+    fog: 'haze_fog_dust_smoke.svg',
+    haze: 'haze_fog_dust_smoke.svg',
+    mist: 'haze_fog_dust_smoke.svg',
+    smoke: 'haze_fog_dust_smoke.svg',
+    dust: 'haze_fog_dust_smoke.svg',
+    haze_fog_dust_smoke: 'haze_fog_dust_smoke.svg',
+    hail: 'sleet_hail.svg',
+    sleet: 'sleet_hail.svg',
+    sleet_hail: 'sleet_hail.svg',
+    hail_showers: 'mixed_rain_hail_sleet.svg',
+    icy: 'icy.svg',
+    freezing_rain: 'icy.svg',
+    rain_and_snow: 'mixed_rain_snow.svg',
+    snow: 'cloudy_with_snow.svg',
+    light_snow: 'flurries.svg',
+    flurries: 'flurries.svg',
+    snow_showers: 'showers_snow.svg',
+    showers_snow: 'showers_snow.svg',
+    scattered_snow_showers: ['scattered_snow_showers_day.svg', 'scattered_snow_showers_night.svg'],
+    light_snow_showers: ['scattered_snow_showers_day.svg', 'scattered_snow_showers_night.svg'],
+    chance_of_snow_showers: ['scattered_snow_showers_day.svg', 'scattered_snow_showers_night.svg'],
+    light_to_moderate_snow: 'cloudy_with_snow.svg',
+    moderate_to_heavy_snow: 'heavy_snow.svg',
+    heavy_snow: 'heavy_snow.svg',
+    heavy_snow_showers: 'heavy_snow.svg',
+    snow_periodically_heavy: 'heavy_snow.svg',
+    snowstorm: 'blizzard.svg',
+    heavy_snow_storm: 'blizzard.svg',
+    blizzard: 'blizzard.svg',
+    blowing_snow: 'blowing_snow.svg',
+    tornado: 'tornado.svg',
+    hurricane: 'tropical_storm_hurricane.svg',
+    tropical_storm: 'tropical_storm_hurricane.svg',
+    tropical_storm_hurricane: 'tropical_storm_hurricane.svg'
+};
+
+function resolveWeatherIcon(weatherCondition, isNight, precipPercent) {
+    const candidates = [];
+    if (weatherCondition) {
+        if (weatherCondition.type) {
+            candidates.push(String(weatherCondition.type).toLowerCase());
+        }
+        if (weatherCondition.iconBaseUri) {
+            const slug = String(weatherCondition.iconBaseUri).split('/').pop().toLowerCase();
+            candidates.push(slug);
+            // Também testa sem sufixo _day / _night caso o Google envie no URI
+            candidates.push(slug.replace(/_(day|night)$/, ''));
+        }
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+        const mapped = GOOGLE_WEATHER_ICON_MAP[candidates[i]];
+        if (mapped) {
+            if (Array.isArray(mapped)) {
+                return isNight ? mapped[1] : mapped[0];
+            }
+            return mapped;
+        }
+    }
+
+    // Fallback seguro por chance de chuva caso surja um código inédito do Google
+    const prob = precipPercent || 0;
+    if (prob >= 75) return 'thunderstorms.svg';
+    if (prob >= 50) return 'heavy_rain.svg';
+    if (prob >= 30) return 'showers_rain.svg';
+    if (prob >= 15) return isNight ? 'partly_cloudy_night.svg' : 'partly_cloudy_day.svg';
+    return isNight ? 'clear_night.svg' : 'clear_day.svg';
+}
+
 // Função genérica para embaralhar array
 function shuffleArray(array) {
     for (let i = array.length - 1; i > 0; i--) {
@@ -258,42 +372,66 @@ window.addEventListener('online', updateNetworkStatus);
 window.addEventListener('offline', updateNetworkStatus);
 updateNetworkStatus();
 
+// Verifica se o Modo Noturno está ativo (usado para pausar animações e poupar CPU/GPU)
+function isNightModeActive() {
+    const overlay = document.getElementById('night-mode-overlay');
+    return !!(overlay && overlay.classList.contains('active'));
+}
+
 // ======== BACKGROUND ROTATIVO ========
 let currentBgIndex = 0;
 let isBg1Active = true;
+let bgCleanupTimeout = null;
 
 // Preload da primeira imagem
 bg1.style.backgroundImage = `url('${backgroundImages[currentBgIndex]}')`;
 
 function changeBackground() {
+    // Pausa troca de imagens durante o Modo Noturno para economizar memória/GPU
+    if (isNightModeActive()) return;
+
     currentBgIndex = (currentBgIndex + 1) % backgroundImages.length;
     const nextImageUrl = backgroundImages[currentBgIndex];
 
-    const img = new Image();
-    img.src = nextImageUrl;
+    let img = new Image();
 
     img.onload = () => {
         const nextImage = `url('${nextImageUrl}')`;
-        if (isBg1Active) {
-            bg2.style.backgroundImage = nextImage;
-            // Aguarda o navegador renderizar a nova imagem de fundo no DOM escondido
+        const incomingBg = isBg1Active ? bg2 : bg1;
+        const outgoingBg = isBg1Active ? bg1 : bg2;
+
+        incomingBg.style.backgroundImage = nextImage;
+        // Aguarda o navegador renderizar a nova imagem de fundo no DOM escondido
+        requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    bg2.style.opacity = 1;
-                    bg1.style.opacity = 0;
-                });
+                incomingBg.style.opacity = 1;
+                outgoingBg.style.opacity = 0;
             });
-        } else {
-            bg1.style.backgroundImage = nextImage;
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    bg1.style.opacity = 1;
-                    bg2.style.opacity = 0;
-                });
-            });
-        }
+        });
+
         isBg1Active = !isBg1Active;
+
+        // Libera a textura antiga da memória após o crossfade de 2s terminar
+        if (bgCleanupTimeout) clearTimeout(bgCleanupTimeout);
+        bgCleanupTimeout = setTimeout(() => {
+            if (outgoingBg.style.opacity === '0') {
+                outgoingBg.style.backgroundImage = 'none';
+            }
+        }, 2500);
+
+        // Limpa referências do objeto temporário Image
+        img.onload = null;
+        img.onerror = null;
+        img = null;
     };
+
+    img.onerror = () => {
+        img.onload = null;
+        img.onerror = null;
+        img = null;
+    };
+
+    img.src = nextImageUrl;
 }
 setInterval(changeBackground, CHANGE_BG_INTERVAL);
 
@@ -303,6 +441,10 @@ setInterval(changeBackground, CHANGE_BG_INTERVAL);
 async function fetchWeather() {
     const refreshIcon = document.getElementById('weather-refresh-icon');
     if (refreshIcon) refreshIcon.style.transform = 'rotate(180deg)';
+
+    // Limpa o alerta de fallback antes de carregar os novos ícones
+    const warnIcon = document.getElementById('weather-fallback-warning');
+    if (warnIcon) warnIcon.style.display = 'none';
 
     try {
         const apiKey = 'AIzaSyAMPM6odYJFIjJyy0eYwGVsf0wn7u6GKzY';
@@ -392,33 +534,7 @@ async function fetchWeather() {
             const currIconEl = document.getElementById('current-weather-icon');
             if (currIconEl) {
                 const isNightNow = currData.isDaytime === false;
-                let currIconFile = isNightNow ? 'clear_night.svg' : 'clear_day.svg';
-
-                if (currData.weatherCondition && (currData.weatherCondition.iconBaseUri || currData.weatherCondition.type)) {
-                    let baseCode = '';
-                    if (currData.weatherCondition.iconBaseUri) {
-                        baseCode = currData.weatherCondition.iconBaseUri.split('/').pop().toLowerCase();
-                    } else {
-                        baseCode = currData.weatherCondition.type.toLowerCase();
-                    }
-                    const dayNightCodes = [
-                        'clear', 'mostly_clear', 'mostly_cloudy', 'partly_cloudy',
-                        'scattered_showers', 'scattered_snow_showers', 'isolated_scattered_thunderstorms'
-                    ];
-                    if (dayNightCodes.indexOf(baseCode) !== -1) {
-                        currIconFile = baseCode + (isNightNow ? '_night.svg' : '_day.svg');
-                    } else {
-                        currIconFile = baseCode + '.svg';
-                    }
-                } else if (precipPercent >= 75) {
-                    currIconFile = 'thunderstorms.svg';
-                } else if (precipPercent >= 50) {
-                    currIconFile = 'heavy_rain.svg';
-                } else if (precipPercent >= 30) {
-                    currIconFile = 'showers_rain.svg';
-                } else if (precipPercent >= 15) {
-                    currIconFile = isNightNow ? 'partly_cloudy_night.svg' : 'partly_cloudy_day.svg';
-                }
+                const currIconFile = resolveWeatherIcon(currData.weatherCondition, isNightNow, precipPercent);
 
                 delete currIconEl.dataset.fallbackApplied;
                 currIconEl.onerror = function () { window.handleMissingWeatherIcon(currIconEl, precipPercent); };
@@ -478,22 +594,9 @@ async function fetchWeather() {
                 const rainNight = (dData.nighttimeForecast && dData.nighttimeForecast.precipitation && dData.nighttimeForecast.precipitation.probability) ? dData.nighttimeForecast.precipitation.probability.percent : 0;
                 const pProb = Math.max(rainDay, rainNight);
 
-                // Lógica oficial do Google: Mapeamento direto 1:1 com os arquivos da pasta 'light'
-                let mainIconFile = "clear_day.svg"; // Padrão
-
-                // Pegamos o código exato que o Google envia para o dia
-                if (dData.daytimeForecast && dData.daytimeForecast.condition && dData.daytimeForecast.condition.iconCode) {
-                    mainIconFile = dData.daytimeForecast.condition.iconCode.toLowerCase() + ".svg";
-                } else if (pProb >= 75) {
-                    // Mini fallback caso a API falhe em enviar a condição
-                    mainIconFile = "thunderstorms.svg";
-                } else if (pProb >= 50) {
-                    mainIconFile = "heavy_rain.svg";
-                } else if (pProb >= 30) {
-                    mainIconFile = "showers_rain.svg";
-                } else if (pProb >= 15) {
-                    mainIconFile = "partly_cloudy_day.svg";
-                }
+                // Mapeia a condição oficial do Google para os arquivos existentes na pasta 'icones/light/'
+                const dayCondition = dData.daytimeForecast ? dData.daytimeForecast.weatherCondition : null;
+                const mainIconFile = resolveWeatherIcon(dayCondition, false, pProb);
 
                 dailyHtml += `
                     <div class="daily-item">
@@ -865,19 +968,33 @@ if (newsContainer) {
     window.addEventListener('touchend', handleDragEnd);
 }
 
-function autoScrollNews() {
-    if (!isDraggingNews && newsContainer) {
-        if (newsList.scrollHeight > newsContainer.clientHeight) {
-            scrollPos += 0.6; /* <--- Ajuste a VELOCIDADE das notícias aqui (Ex: 0.50 para mais rápido, 0.15 para mais lento) */
-            if (scrollPos >= newsList.scrollHeight - newsContainer.clientHeight) {
-                scrollPos = 0; // volta pro topo
+const NEWS_SCROLL_FPS = 30;
+const NEWS_FRAME_INTERVAL = 1000 / NEWS_SCROLL_FPS;
+let lastNewsScrollTime = 0;
+
+function autoScrollNews(timestamp) {
+    // Pausa completamente o loop de animação durante o Modo Noturno (verifica novamente a cada 1s)
+    if (isNightModeActive()) {
+        setTimeout(() => requestAnimationFrame(autoScrollNews), 1000);
+        return;
+    }
+
+    if (!lastNewsScrollTime || (timestamp - lastNewsScrollTime) >= NEWS_FRAME_INTERVAL) {
+        lastNewsScrollTime = timestamp;
+
+        if (!isDraggingNews && newsContainer) {
+            if (newsList.scrollHeight > newsContainer.clientHeight) {
+                scrollPos += 1.2; /* <--- Ajuste a VELOCIDADE das notícias aqui (em 30 FPS: 1.2 equivale a 0.6 em 60 FPS) */
+                if (scrollPos >= newsList.scrollHeight - newsContainer.clientHeight) {
+                    scrollPos = 0; // volta pro topo
+                }
+                newsList.style.transform = `translate3d(0, -${scrollPos}px, 0)`;
             }
-            newsList.style.transform = `translate3d(0, -${scrollPos}px, 0)`;
         }
     }
     requestAnimationFrame(autoScrollNews);
 }
-autoScrollNews();
+requestAnimationFrame(autoScrollNews);
 
 // ======== CALENDÁRIO MENSAL ========
 const calendarGrid = document.getElementById('calendar-grid');
@@ -1152,24 +1269,41 @@ function playAlarm() {
     alarmInterval = setInterval(triggerBeep, 2000);
 }
 
+let sharedAudioCtx = null;
+
 function triggerBeep() {
     try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
+        if (!sharedAudioCtx) {
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtxClass) return;
+            sharedAudioCtx = new AudioCtxClass();
+        }
+        if (sharedAudioCtx.state === 'suspended' && typeof sharedAudioCtx.resume === 'function') {
+            sharedAudioCtx.resume();
+        }
+
+        const oscillator = sharedAudioCtx.createOscillator();
+        const gainNode = sharedAudioCtx.createGain();
 
         oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+        oscillator.frequency.setValueAtTime(800, sharedAudioCtx.currentTime);
 
-        gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-        gainNode.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 0.1);
-        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+        gainNode.gain.setValueAtTime(0, sharedAudioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.15, sharedAudioCtx.currentTime + 0.1);
+        gainNode.gain.linearRampToValueAtTime(0, sharedAudioCtx.currentTime + 1.5);
 
         oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
+        gainNode.connect(sharedAudioCtx.destination);
+
+        oscillator.onended = () => {
+            try {
+                oscillator.disconnect();
+                gainNode.disconnect();
+            } catch (e) {}
+        };
 
         oscillator.start();
-        oscillator.stop(audioCtx.currentTime + 1.5);
+        oscillator.stop(sharedAudioCtx.currentTime + 1.5);
     } catch (e) {
         console.error("Áudio não suportado", e);
     }
